@@ -1,0 +1,144 @@
+@import '@fontsource-variable/inter/index.css';
+
+:root {
+    --on-accent: #1a1a1a;
+    --canvas: #fafaf8;
+    --surface: #ffffff;
+    --ink: #1a1a1a;
+    --muted: #6b6b6b;
+    --line: #e4e4e0;
+}
+.dark {
+    --canvas: #191918;
+    --surface: #212120;
+    --ink: #f3f2ee;
+    --muted: #b5b4ae;
+    --line: #393936;
+}
+.studio {
+    --peach: #fff4ec;
+    --deep: #111;
+    --orange: #e8590c;
+    overflow-x: clip;
+    overflow-wrap: anywhere;
+}
+.dark .studio { --peach: #31241d; }
+.studio .browser-frame { box-shadow: 0 12px 32px rgb(0 0 0 / .09); }
+.studio .rate-row:hover { background: var(--peach); }
+.studio :is(.stats-band,#services,#work,#faq,.closing) {
+    background: var(--band);
+    box-shadow: 0 0 0 100vmax var(--band);
+    clip-path: inset(0 -100vmax);
+}
+.studio .stats-band { --band: var(--surface); }
+.studio #prices { border: 0; }
+.studio :is(#services,#work) {
+    --band: var(--deep);
+    --ink: #fafaf8;
+    --surface: var(--deep);
+    --muted: #bbb;
+    --line: #333;
+    color: var(--ink);
+}
+.studio #services li > span { color: var(--orange); flex-shrink: 0; }
+.studio #faq { --band: var(--peach); }
+.studio .closing {
+    --band: var(--orange);
+    --ink: var(--deep);
+    --surface: #fff;
+    color: var(--ink);
+    border: 0;
+}
+@media (max-width: 767px) {
+    #prices [role=group] { display: grid; grid-template-columns: repeat(3, 1fr); }
+    #prices [role=group] button { padding-inline: 4px; }
+    #prices [role=group] button:first-child { grid-column: 1 / -1; }
+    #prices thead { display: none; }
+    #prices .rate-row { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 16px; gap: 14px; }
+    #prices .rate-row td:first-child { grid-column: span 2; padding: 0; }
+    #prices .rate-row td:nth-child(3) { text-align: left; }
+}
+.studio :is(a, button) {
+    transition:
+        color 160ms,
+        background-color 160ms,
+        opacity 160ms;
+}
+.studio :is(a, button):hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.studio :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+}
+.studio .search:focus-within {
+    outline: 2px solid var(--accent);
+}
+html .studio .search input {
+    color: var(--ink);
+    background: transparent;
+    outline: none;
+    box-shadow: none;
+}
+.studio input::placeholder {
+    color: var(--muted);
+}
+.studio ::selection {
+    background: var(--ink);
+    color: var(--canvas);
+}
+.studio h2 {
+    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+}
+.studio .wrap {
+    width: min(1120px, 90%);
+    margin-inline: auto;
+}
+.studio .section {
+    padding-block: clamp(40px, 6vw, 76px);
+    border-top: 1px solid var(--line);
+}
+.studio .action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding-inline: 1rem;
+    border-radius: 0.5rem;
+    background: var(--ink);
+    color: var(--surface);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+.studio .action:hover {
+    opacity: 0.85;
+    text-decoration: none;
+}
+.studio [role='dialog'] {
+    backdrop-filter: none;
+}
+html .studio [role='dialog'] > div,
+html .studio [role='dialog'] button {
+    background: var(--surface) !important;
+}
+html .studio [role='dialog'] :is(div, h2, button) {
+    color: var(--ink) !important;
+    border-color: var(--line) !important;
+}
+html .studio [role='dialog'] #welcome-popup-title {
+    font-size: 1.25rem;
+}
+html .studio [role='dialog'] a.bg-blue-600 {
+    background: var(--ink);
+    color: var(--surface) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
