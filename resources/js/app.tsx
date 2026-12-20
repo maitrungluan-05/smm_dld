@@ -1,3 +1,4 @@
+import { PageBoundary } from '@/components/shared/RequestState';
 import './bootstrap';
 import '../css/app.css';
 import '../css/studio.css';
@@ -14,10 +15,11 @@ document.documentElement.classList.toggle('dark', savedTheme === 'dark');
 createInertiaApp({
   title: (title) => (title ? `${title} — DLD SMM` : 'DLD SMM'),
   resolve: (name) => {
-    const pages = import.meta.glob(['./Pages/**/*.tsx', '!./Pages/Services/AgencyHome.tsx'], { eager: true }) as Record<
-      string,
-      { default: React.ComponentType }
-    >;
+    if (name === 'Admin/Dashboard') return import('./Pages/Admin/Dashboard').then((module) => module.default);
+    const pages = import.meta.glob(
+      ['./Pages/**/*.tsx', '!./Pages/Services/AgencyHome.tsx', '!./Pages/Admin/**'],
+      { eager: true },
+    ) as Record<string, { default: React.ComponentType }>;
     const page = pages[`./Pages/${name}.tsx`];
     if (!page) {
       throw new Error(`Inertia page not found: ${name}`);
@@ -25,7 +27,18 @@ createInertiaApp({
     return page;
   },
   setup({ el, App, props }) {
-    createRoot(el).render(<MotionConfig reducedMotion="user"><NavigationMotion/><App {...props} /></MotionConfig>);
+    createRoot(el).render(
+      <MotionConfig reducedMotion="user">
+        <NavigationMotion />
+        <App {...props}>
+          {({ Component, key, props: pageProps }) => (
+            <PageBoundary key={key}>
+              {React.createElement(Component as React.ComponentType<typeof pageProps>, pageProps)}
+            </PageBoundary>
+          )}
+        </App>
+      </MotionConfig>,
+    );
   },
   progress: {
     color: 'var(--accent)',

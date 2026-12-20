@@ -1,0 +1,360 @@
+.customer {
+  --rail-width: 224px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.customer .rail {
+  width: var(--rail-width);
+  max-width: 85vw;
+}
+.customer .rail nav a,
+.customer .rail > button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.customer .rail svg {
+  flex: none;
+}
+.customer .rail nav a:hover,
+.customer .rail > button:hover {
+  color: var(--foreground);
+  background: var(--canvas);
+  text-decoration: none;
+}
+.customer .rail nav a[data-active='true'] {
+  background: var(--accent-soft);
+  color: var(--foreground);
+  font-weight: 600;
+}
+.customer .rail [data-active='true'] svg {
+  color: var(--accent-text);
+}
+.customer .rail-indicator {
+  pointer-events: none;
+  position: absolute;
+  inset: 10px auto 10px 0;
+  width: 3px;
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .customer {
+    transition: padding-left var(--normal) ease-out;
+  }
+  .customer .rail {
+    transition: width var(--normal) ease-out;
+  }
+}
+.customer > header {
+  flex-wrap: wrap;
+  padding-block: 8px;
+  font-size: 15px;
+}
+.customer > header b {
+  white-space: nowrap;
+  letter-spacing: -0.035em;
+}
+.customer > header > button {
+  min-height: 44px;
+}
+.studio .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: var(--radius-md);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.customer-banner .balance-card .card-watermark {
+  top: -12px;
+  right: -8px;
+  opacity: 0.07;
+  color: var(--ink-foreground);
+}
+.customer-banner .balance-card strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-foreground);
+}
+.customer-banner .balance-card .primary {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+.customer-banner .balance-card .primary:hover {
+  background-color: var(--accent-hover);
+}
+.customer .service-card {
+  display: block;
+  transition:
+    border-color var(--fast) var(--ease),
+    background-color var(--fast) var(--ease);
+}
+.customer .service-card[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.customer .service-card:hover {
+  border-color: var(--accent-text);
+}
+.customer #order-desk button[aria-pressed='true']:not(.service-card) {
+  background: var(--accent-soft);
+}
+.studio:is(.customer, .auth-layout) main :is(input:not([type='checkbox'], [type='radio']), textarea, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  scroll-margin-block: 96px 140px;
+}
+
+.studio:is(.customer, .auth-layout)
+  main
+  :is(input:not([type='checkbox'], [type='radio']), textarea, select):focus {
+  box-shadow: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.studio:is(.customer, .auth-layout) main :is(input, textarea)::placeholder {
+  color: var(--muted);
+}
+.studio.auth-layout main input[autocomplete$='password'] {
+  padding-right: 3rem;
+}
+.studio.auth-layout main input[aria-invalid='true'] {
+  border-color: var(--danger);
+  outline-color: var(--danger);
+}
+.customer main label {
+  font-size: 14px;
+}
+.customer main .text-sm {
+  font-size: 15px;
+}
+.customer .checkout {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.customer #order-desk .checkout .primary {
+  width: 100%;
+  min-height: 48px;
+  padding: 5px 10px;
+}
+.customer .checkout strong {
+  color: var(--foreground);
+  letter-spacing: -0.035em;
+}
+@media (min-width: 1024px) {
+  .customer {
+    padding-left: var(--rail-width);
+  }
+  .customer.compact {
+    --rail-width: 80px;
+  }
+  .customer.compact .rail > div {
+    padding: 0;
+    justify-content: center;
+  }
+  .customer.compact .rail nav a,
+  .customer.compact .rail > button {
+    justify-content: center;
+  }
+  .customer.compact .rail nav span,
+  .customer.compact .rail > button span {
+    display: none;
+  }
+  .customer #order-desk aside {
+    position: sticky;
+    top: 80px;
+    align-self: start;
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .customer .checkout {
+    position: sticky;
+    bottom: 0;
+    display: block;
+    padding: 12px 0;
+  }
+  .customer .checkout .primary {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 1199px) {
+  .customer main .history-frame {
+    background: transparent;
+    border: 0;
+    overflow: visible;
+  }
+  .customer main .history-frame:has(.deposit-history) {
+    display: grid;
+    gap: 10px;
+  }
+  .customer main .history-frame:has(.deposit-history) > div:first-child {
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+  .customer main :is(.order-history, .deposit-history) {
+    display: block;
+  }
+  .customer main :is(.order-history, .deposit-history) tbody {
+    display: grid;
+    gap: 12px;
+    border: 0;
+  }
+  :is(.order-history, .deposit-history) thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .customer main :is(.order-history, .deposit-history) tbody tr {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 16px;
+    gap: 12px;
+  }
+  :is(.order-history, .deposit-history) td {
+    max-width: none;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .order-history td:nth-child(2),
+  .order-history td:last-child {
+    grid-column: span 2;
+  }
+  .order-history td:nth-child(6) {
+    grid-area: 1 / 2;
+    text-align: right;
+  }
+  .deposit-history td:nth-child(even) {
+    text-align: right;
+  }
+  .deposit-history td:nth-child(2) {
+    font-size: 17px;
+  }
+  .deposit-history td:nth-child(4) {
+    align-self: center;
+  }
+  .order-history td.order-progress:has(details[open]),
+  .order-history td:nth-child(5) {
+    grid-column: span 2;
+  }
+  .order-history td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+}
+.customer:not(:has(#order-desk)) > main {
+  padding-bottom: var(--gutter);
+}
+.studio.customer h2 {
+  font-size: 1.25rem;
+  letter-spacing: -0.025em;
+}
+.studio input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.studio.customer main .admin :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  width: auto;
+  max-width: 100%;
+  padding: 8px 10px;
+  font-size: 14px;
+  min-height: 40px;
+}
+.studio.customer main .admin :is(input, select, textarea).w-full {
+  width: 100%;
+}
+.studio.customer main input[type='search'],
+.studio.customer main .admin input[type='search'] {
+  padding-left: 40px;
+}
+.studio.customer main .admin input.w-16 {
+  width: 5rem;
+}
+.customer .admin .data-table input:not([type='checkbox']) {
+  max-width: 14rem;
+}
+.customer .admin .data-table :is(input:not([type='checkbox']), select, textarea) {
+  min-width: 96px;
+}
+.admin :is(section, div, form):not(.flex-1) {
+  min-width: 0;
+}
+.admin form > label {
+  max-width: 100%;
+}
+.admin .data-table {
+  font-size: 14px;
+}
+.admin .data-table th {
+  white-space: nowrap;
+}
+.admin .data-table td {
+  overflow-wrap: normal;
+}
+.admin .data-table td :is(a, p, div) {
+  overflow-wrap: anywhere;
+}
+.admin button {
+  transition:
+    transform var(--fast) var(--ease),
+    background-color var(--fast);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin button:active {
+    transform: scale(0.98);
+  }
+}
+@media (max-width: 767px) {
+  .studio.customer main .admin :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+    font-size: 16px;
+  }
+  .admin :is(form, section) .flex:not(.flex-col) {
+    flex-wrap: wrap;
+  }
+  .admin :is(section, form) button:not([aria-pressed]) {
+    min-height: 40px;
+  }
+}

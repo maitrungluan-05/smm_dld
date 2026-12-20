@@ -291,3 +291,8 @@ export function useTranslations(locale: Locale) {
   return messages[locale] ?? messages.vi;
 }
 
+
+export const landingDescription = {
+  vi: 'Tăng tương tác mạng xã hội, hỗ trợ tài khoản, làm web, bot và công cụ tự động hóa.',
+  en: 'Grow social engagement, get account support, and build websites, bots and automation tools.',
+} as const;

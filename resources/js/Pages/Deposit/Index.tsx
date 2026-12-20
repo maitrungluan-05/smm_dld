@@ -1,10 +1,17 @@
+import { CustomerBanner } from '@/components/shared/CustomerBanner';
+import { DataTable } from '@/components/shared/DataTable';
 import React, { useState } from 'react';
-import { Head, useForm, usePage } from '@inertiajs/react';
-import { Copy, Check, QrCode, Landmark } from 'lucide-react';
-import AppShell from '@/components/AppShell';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Landmark, QrCode, RefreshCw } from 'lucide-react';
+import { CopyButton } from '@/components/shared/CopyButton';
+import { ListState, Skeleton } from '@/components/shared/RequestState';
+import CustomerLayout from '@/Layouts/CustomerLayout';
+import { FadeIn, PressButton } from '@/components/Motion';
+import { StatusBadge } from '@/components/shared/StatusBadge';
+import EmptyState from '@/components/shared/EmptyState';
 import { useTranslations } from '@/i18n/translations';
 import type { DepositItem, SharedPageProps } from '@/types/smm';
-import { formatDateTime, formatVnd, getStatusStyle } from '@/utils/format';
+import { formatDateTime, formatVnd } from '@/utils/format';
 
 interface DepositPageProps {
   deposits: DepositItem[];
@@ -12,26 +19,73 @@ interface DepositPageProps {
 
 const PRESET_AMOUNTS = [50000, 100000, 200000, 500000, 1000000];
 
+function TransferQr({ url, code, vi }: { url: string | null; code: string; vi: boolean }) {
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const allowed = url?.startsWith('https://img.vietqr.io/image/');
+  if (!allowed || state === 'error') {
+    return (
+      <div
+        role="status"
+        className="grid justify-items-center gap-3 rounded-xl border border-line p-6 text-center text-sm"
+      >
+        <QrCode size={32} aria-hidden />
+        {vi
+          ? 'Không hiển thị được QR. Bạn có thể chuyển khoản theo thông tin bên dưới.'
+          : 'QR unavailable. Use the transfer details below.'}
+        {allowed && (
+          <PressButton
+            className="text-accent-text"
+            onClick={() => {
+              setAttempt((n) => n + 1);
+              setState('loading');
+            }}
+          >
+            {vi ? 'Thử lại' : 'Retry'}
+          </PressButton>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="relative mx-auto w-full max-w-[360px]">
+      {state === 'loading' && (
+        <div className="absolute inset-0">
+          <Skeleton />
+        </div>
+      )}
+      <img
+        key={attempt}
+        src={url ?? undefined}
+        alt={'VietQR ' + code}
+        referrerPolicy="no-referrer"
+        className="mx-auto min-h-48 w-full rounded-lg object-contain"
+        onLoad={() => setState('ready')}
+        onError={() => setState('error')}
+      />
+    </div>
+  );
+}
+
 export default function DepositIndex({ deposits }: DepositPageProps) {
   const { vietqrConfig, locale } = usePage<SharedPageProps>().props;
   const t = useTranslations(locale);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const vi = locale === 'vi';
+  const [refreshing, setRefreshing] = useState(false);
 
   const form = useForm({
     amount_vnd: 100000,
   });
 
-  const latestPending = deposits.find((d) => d.status === 'pending') ?? deposits[0] ?? null;
+  const latestPending = deposits?.find((d) => d.status === 'pending') ?? null;
 
-  const handleCopy = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedCode(text);
-      setTimeout(() => setCopiedCode(null), 2000);
-    } catch {
-      // Clipboard fallback ignored if blocked
-    }
-  };
+  function refresh() {
+    router.reload({
+      only: ['deposits', 'auth', 'vietqrConfig'],
+      onStart: () => setRefreshing(true),
+      onFinish: () => setRefreshing(false),
+    });
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,49 +95,44 @@ export default function DepositIndex({ deposits }: DepositPageProps) {
   };
 
   return (
-    <AppShell>
+    <CustomerLayout>
       <Head title={t.deposit.title} />
 
-      <div className="mb-6 border-b border-white/10 pb-5">
-        <h1 className="text-2xl font-semibold tracking-tight text-white">
-          {t.deposit.title}
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm text-slate-400">{t.deposit.subtitle}</p>
-      </div>
+      <CustomerBanner title={t.deposit.title}>{t.deposit.subtitle}</CustomerBanner>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="lg:col-span-5 space-y-5">
-          <div className="rounded-xl border border-white/10 bg-[#111113] p-5">
-            <h2 className="text-base font-semibold text-white">{t.deposit.createTitle}</h2>
+        <section className="min-w-0 lg:col-span-5 space-y-5">
+          <div className="rounded-xl border border-line bg-surface p-5">
+            <h2 className="text-base font-semibold text-ink">{t.deposit.createTitle}</h2>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               <div>
-                <span className="block text-xs font-medium text-slate-400">
-                  {t.deposit.quickAmount}
-                </span>
+                <span className="block text-[13px] font-medium text-muted">{t.deposit.quickAmount}</span>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {PRESET_AMOUNTS.map((amount) => {
                     const active = Number(form.data.amount_vnd) === amount;
                     return (
-                      <button
+                      <PressButton
+                        lift
                         key={amount}
+                        aria-pressed={active}
                         type="button"
                         onClick={() => form.setData('amount_vnd', amount)}
-                        className={`rounded-xl border px-3 py-1.5 font-mono text-xs font-medium tabular-nums transition-all duration-150 ${
+                        className={`min-h-11 rounded-xl border px-3 py-1.5 text-[13px] font-medium tabular-nums transition-all duration-150 ${
                           active
-                            ? 'border-blue-600 bg-blue-600 text-white font-semibold'
-                            : 'border-white/10 bg-[#111113] text-[#C8CDD6] hover:border-white/10'
+                            ? 'border-accent bg-accent text-on-accent font-semibold'
+                            : 'border-line bg-surface text-muted hover:border-accent'
                         }`}
                       >
                         {formatVnd(amount)}
-                      </button>
+                      </PressButton>
                     );
                   })}
                 </div>
               </div>
 
               <div>
-                <label htmlFor="deposit-amount" className="block text-xs font-medium text-[#C8CDD6]">
+                <label htmlFor="deposit-amount" className="block text-[13px] font-medium text-muted">
                   {t.deposit.amountLabel}
                 </label>
                 <input
@@ -95,183 +144,138 @@ export default function DepositIndex({ deposits }: DepositPageProps) {
                   required
                   value={form.data.amount_vnd}
                   onChange={(e) => form.setData('amount_vnd', Number(e.target.value))}
-                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#111113] px-3 py-2 font-mono text-base font-semibold tabular-nums text-white focus:border-blue-400 focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-2 tabular-nums text-base font-semibold tabular-nums text-ink focus:border-accent"
                 />
                 {form.errors.amount_vnd && (
-                  <p className="mt-1 text-xs text-rose-400">{form.errors.amount_vnd}</p>
+                  <p className="mt-1 text-[13px] text-danger">{form.errors.amount_vnd}</p>
                 )}
               </div>
 
-              <button
+              <PressButton
                 type="submit"
                 disabled={form.processing}
-                className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                className="primary w-full disabled:opacity-50"
               >
                 {form.processing ? t.deposit.submitting : t.deposit.submit}
-              </button>
+              </PressButton>
             </form>
           </div>
-
-          <div className="rounded-xl border border-white/10 bg-[#111113] p-5">
-            <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <Landmark className="h-4 w-4 text-emerald-400" />
-              <span>{t.deposit.bankTitle}</span>
-            </div>
-
-            {vietqrConfig.configured ? (
-              <dl className="mt-3 space-y-2 text-sm">
-                <div className="flex justify-between gap-4">
-                  <dt className="text-slate-400">{t.deposit.bankName}</dt>
-                  <dd className="font-mono font-medium text-white">{vietqrConfig.bank_id}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-slate-400">{t.deposit.accountNo}</dt>
-                  <dd className="flex items-center gap-2 font-mono font-medium text-emerald-400">
-                    <span>{vietqrConfig.account_no}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(vietqrConfig.account_no)}
-                      className="text-slate-400 hover:text-white"
-                      aria-label={t.deposit.copy}
-                    >
-                      {copiedCode === vietqrConfig.account_no ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                  </dd>
-                </div>
-                {vietqrConfig.account_name && (
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-slate-400">{t.deposit.accountName}</dt>
-                    <dd className="font-medium text-white">{vietqrConfig.account_name}</dd>
-                  </div>
-                )}
-              </dl>
-            ) : (
-              <p className="mt-2 text-xs text-amber-300">
-                Chưa cấu hình <code className="font-mono">VIETQR_BANK_ID</code> và{' '}
-                <code className="font-mono">VIETQR_ACCOUNT_NO</code> trong <code className="font-mono">.env</code>.
-              </p>
-            )}
-          </div>
         </section>
 
-        <section className="lg:col-span-7 space-y-5">
-          {latestPending && (
-            <div className="rounded-xl border border-white/10 bg-[#111113] p-5">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                <div className="flex h-52 w-52 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#111113] p-2">
-                  {latestPending.qr_url ? (
-                    <img
-                      src={latestPending.qr_url}
-                      alt={`VietQR ${latestPending.reference_code}`}
-                      className="h-full w-full object-contain"
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center text-center text-xs text-slate-400 p-3">
-                      <QrCode className="h-8 w-8 mb-2 text-slate-400" />
-                      <span>VIETQR_BANK_ID (.env)</span>
+        <section className="min-w-0 lg:col-span-7">
+          <FadeIn className="space-y-5">
+            <div className="rounded-xl border border-line bg-surface p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2>{t.deposit.bankTitle}</h2>
+                <PressButton
+                  className="inline-flex min-h-11 items-center gap-2 text-sm text-accent-text"
+                  disabled={refreshing || form.processing}
+                  onClick={refresh}
+                >
+                  <RefreshCw size={16} />
+                  {vi ? 'Cập nhật' : 'Refresh'}
+                </PressButton>
+              </div>
+              {latestPending && (
+                <div className="mb-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-2xl tabular-nums">{formatVnd(latestPending.amount_vnd)}</strong>
+                    <StatusBadge status={latestPending.status} locale={locale} />
+                  </div>
+                  <TransferQr
+                    key={latestPending.qr_url ?? latestPending.id}
+                    url={latestPending.qr_url}
+                    code={latestPending.reference_code}
+                    vi={vi}
+                  />
+                </div>
+              )}
+              {vietqrConfig.configured ? (
+                <dl className="space-y-4 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <dt className="flex items-center gap-2 text-muted">
+                      <Landmark size={18} />
+                      {t.deposit.bankName}
+                    </dt>
+                    <dd className="font-semibold">{vietqrConfig.bank_id}</dd>
+                  </div>
+                  {vietqrConfig.account_name && (
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <dt className="text-muted">{t.deposit.accountName}</dt>
+                      <dd className="font-semibold">{vietqrConfig.account_name}</dd>
                     </div>
                   )}
-                </div>
-
-                <div className="flex-1 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-[#C8CDD6]">{t.deposit.latestTitle}</span>
-                    <span
-                      className={`rounded-xl border px-2 py-0.5 text-xs font-medium ${
-                        getStatusStyle(latestPending.status, locale).className
-                      }`}
-                    >
-                      {getStatusStyle(latestPending.status, locale).label}
-                    </span>
+                  <div className="border-t border-line pt-3">
+                    <dt className="text-muted">{t.deposit.accountNo}</dt>
+                    <dd className="flex flex-wrap items-center justify-between gap-2">
+                      <b className="select-all text-lg tabular-nums">{vietqrConfig.account_no}</b>
+                      <CopyButton vi={vi} text={vietqrConfig.account_no} label={t.deposit.accountNo} />
+                    </dd>
                   </div>
-
-                  <div>
-                    <div className="text-xs text-slate-400">{t.deposit.transferAmount}</div>
-                    <div className="font-mono text-2xl font-semibold tabular-nums text-emerald-400">
-                      {formatVnd(latestPending.amount_vnd)}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="text-xs text-slate-400">{t.deposit.transferMemo}</div>
-                    <div className="mt-1 flex items-center justify-between rounded-xl border border-white/10 bg-[#111113] px-3 py-2">
-                      <span className="font-mono text-sm font-semibold tracking-wide text-white">
-                        {latestPending.reference_code}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(latestPending.reference_code)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:underline"
-                      >
-                        {copiedCode === latestPending.reference_code ? (
-                          <>
-                            <Check className="h-3.5 w-3.5" />
-                            {t.deposit.copied}
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5" />
-                            {t.deposit.copy}
-                          </>
-                        )}
-                      </button>
-                    </div>
+                </dl>
+              ) : (
+                <p className="text-warning">
+                  {vi ? 'Ngân hàng chưa được cấu hình.' : 'Bank details are unavailable.'}
+                </p>
+              )}
+              {latestPending && (
+                <div className="mt-4 rounded-xl border border-accent bg-accent-soft p-3">
+                  <p className="text-sm font-medium">{t.deposit.transferMemo}</p>
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                    <strong className="select-all tracking-wide">{latestPending.reference_code}</strong>
+                    <CopyButton vi={vi} text={latestPending.reference_code} label={t.deposit.transferMemo} />
                   </div>
                 </div>
-              </div>
+              )}
             </div>
-          )}
-
-          <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#111113]">
-            <div className="border-b border-white/10 bg-[#111113] px-4 py-3 text-sm font-semibold text-white">
-              {t.deposit.historyTitle}
-            </div>
-            {deposits.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-slate-400">{t.deposit.emptyHistory}</p>
-            ) : (
-              <table className="min-w-full divide-y divide-white/10 text-left text-sm">
-                <thead className="bg-[#111113] text-xs text-slate-400">
-                  <tr>
-                    <th className="px-4 py-2.5">Code</th>
-                    <th className="px-4 py-2.5 text-right">VND</th>
-                    <th className="px-4 py-2.5">{t.orders.colStatus}</th>
-                    <th className="px-4 py-2.5 text-right">Time</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/10">
-                  {deposits.map((dep) => {
-                    const badge = getStatusStyle(dep.status, locale);
-                    return (
-                      <tr key={dep.id}>
-                        <td className="px-4 py-2.5 font-mono text-xs font-medium text-white">
-                          {dep.reference_code}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono tabular-nums text-emerald-400">
-                          {formatVnd(dep.amount_vnd)}
-                        </td>
-                        <td className="px-4 py-2.5">
-                          <span
-                            className={`inline-flex rounded-xl border px-2 py-0.5 text-xs font-medium ${badge.className}`}
-                          >
-                            {badge.label}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-xs text-slate-400">
-                          {formatDateTime(dep.created_at)}
-                        </td>
+            <ListState loading={refreshing || form.processing} failed={!Array.isArray(deposits)}>
+              <div className="history-frame overflow-x-auto rounded-xl border border-line bg-surface">
+                <div className="border-b border-line bg-surface px-4 py-3 text-sm font-semibold text-ink">
+                  {t.deposit.historyTitle}
+                </div>
+                {!deposits?.length ? (
+                  <EmptyState title={t.deposit.emptyHistory} description={t.deposit.createTitle}>
+                    <a className="primary" href="#deposit-amount">
+                      {t.deposit.quickAmount}
+                    </a>
+                  </EmptyState>
+                ) : (
+                  <DataTable className="deposit-history min-w-full divide-y divide-line text-left text-sm">
+                    <thead className="bg-surface text-[13px] text-muted">
+                      <tr>
+                        <th className="px-4 py-2.5">{locale === 'vi' ? 'Mã' : 'Code'}</th>
+                        <th className="px-4 py-2.5 text-right">VND</th>
+                        <th className="px-4 py-2.5">{t.orders.colStatus}</th>
+                        <th className="px-4 py-2.5 text-right">{locale === 'vi' ? 'Thời gian' : 'Time'}</th>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {deposits.map((dep) => {
+                        return (
+                          <tr key={dep.id}>
+                            <td className="px-4 py-2.5 tabular-nums text-[13px] font-medium text-ink">
+                              {dep.reference_code}
+                            </td>
+                            <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-ink">
+                              {formatVnd(dep.amount_vnd)}
+                            </td>
+                            <td className="px-4 py-2.5">
+                              <StatusBadge status={dep.status} locale={locale} />
+                            </td>
+                            <td className="px-4 py-2.5 text-right tabular-nums text-[13px] text-muted">
+                              {formatDateTime(dep.created_at)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </DataTable>
+                )}
+              </div>
+            </ListState>
+          </FadeIn>
         </section>
       </div>
-    </AppShell>
+    </CustomerLayout>
   );
 }

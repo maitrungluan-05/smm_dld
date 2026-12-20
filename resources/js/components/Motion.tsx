@@ -1,60 +1,143 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
-import { router, usePage } from '@inertiajs/react';
-import type { SharedPageProps } from '@/types/smm';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { animate, motion, useInView, useReducedMotion, type HTMLMotionProps } from 'framer-motion';
+import { router } from '@inertiajs/react';
+export { Toast as OrderToast } from './shared/Toast';
+export { FadeIn, Stagger } from './shared/FadeIn';
+import { RequestState } from './shared/RequestState';
 import { formatNumber } from '@/utils/format';
-import { X } from 'lucide-react';
 
-export function FadeIn({children,className=''}:{children:ReactNode;className?:string}) {
-  const reduced=useReducedMotion();
-  return <motion.div className={className} initial={reduced?false:{opacity:0,y:8}}
-    whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{duration:.26}}>{children}</motion.div>;
+export function PressButton({ lift, ...props }: HTMLMotionProps<'button'> & { lift?: boolean }) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.button
+      type="button"
+      whileHover={lift && !reduced ? { y: -2 } : undefined}
+      whileTap={reduced ? undefined : { scale: 0.98 }}
+      transition={{ duration: 0.15, ease: 'easeOut' }}
+      {...props}
+    />
+  );
 }
 
-export function Count({value,suffix=''}:{value:number;suffix?:string}) {
-  const ref=useRef<HTMLSpanElement>(null);
-  const visible=useInView(ref,{once:true});
-  const reduced=useReducedMotion();
-  useEffect(()=>{
-    if(!visible || reduced) return;
-    const controls=animate(0,value,{duration:.4,onUpdate:n=>{
-      if(ref.current) ref.current.textContent=formatNumber(Math.round(n))+suffix;
-    }});
-    return ()=>controls.stop();
-  },[visible,reduced,value,suffix]);
-  return <span className="tabular-nums" ref={ref}>{formatNumber(value)}{suffix}</span>;
+export function FilterTab({
+  active,
+  group,
+  slideBackground = false,
+  children,
+  className = '',
+  ...props
+}: Omit<HTMLMotionProps<'button'>, 'children'> & { active: boolean; group: string; slideBackground?: boolean; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  return (
+    <PressButton
+      {...props}
+      aria-pressed={active}
+      className={
+        'filter-tab relative flex min-h-11 shrink-0 snap-start items-center justify-center gap-2 rounded-lg px-3 py-3 text-[13px] font-medium hover:bg-canvas ' +
+        className
+      }
+    >
+      {slideBackground ? <span className="relative z-10">{children}</span> : children}
+      {active && (
+        <motion.span
+          aria-hidden
+          layoutId={reduced ? undefined : group}
+          className={slideBackground ? 'absolute inset-0 rounded-lg bg-accent-soft' : 'absolute inset-x-2 bottom-0 h-[3px] rounded-md bg-accent'}
+          transition={{ duration: reduced ? 0 : 0.25, ease: 'easeOut' }}
+        />
+      )}
+    </PressButton>
+  );
 }
 
-export function OrderToast(){
-  const {flash,errors,locale}=usePage<SharedPageProps>().props;
-  const message=flash?.error || flash?.success || Object.values(errors || {})[0];
-  const [shown,setShown]=useState(true);
-  useEffect(()=>{
-    if(!message)return;
-    setShown(true);
-    const timer=setTimeout(()=>setShown(false),6000);
-    return ()=>clearTimeout(timer);
-  },[message,flash,errors]);
-  if(!message || !shown)return null;
-  return <motion.div role={flash?.success?'status':'alert'} initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{duration:.2}}
-    className="fixed right-4 top-20 z-50 flex max-w-[min(90vw,420px)] items-center gap-4 rounded-xl border border-line border-l-4 border-l-accent bg-surface p-4 font-studio text-ink shadow-sm">
-    {message}<button aria-label={locale==='vi'?'Đóng':'Close'} onClick={()=>setShown(false)}><X size={18}/></button>
-  </motion.div>;
-}
-
-export function NavigationMotion(){
-  const [busy,setBusy]=useState(false);
-  const reduced=useReducedMotion();
-  useEffect(()=>{
-    let timer:ReturnType<typeof setTimeout>;
-    const start=router.on('start',()=>{clearTimeout(timer);timer=setTimeout(()=>setBusy(true),180)});
-    const finish=router.on('finish',()=>{clearTimeout(timer);setBusy(false)});
-    const navigate=router.on('navigate',()=>{
-      if(!reduced) document.querySelector('main')?.animate([{opacity:.45},{opacity:1}],{duration:220});
+export function CountUp({ value, suffix = '' }: { value: number; suffix?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const current = useRef(0);
+  const visible = useInView(ref);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced) {
+      current.current = value;
+      return;
+    }
+    if (!visible || current.current === value) return;
+    const controls = animate(current.current, value, {
+      duration: 0.4,
+      ease: 'easeOut',
+      onUpdate: (n) => {
+        current.current = n;
+        if (ref.current) ref.current.textContent = formatNumber(Math.round(n)) + suffix;
+      },
     });
-    return ()=>{clearTimeout(timer);start();finish();navigate()};
-  },[reduced]);
-  return busy?<div aria-busy="true" role="progressbar" aria-label="Loading" className="fixed inset-x-0 top-0 z-50 grid gap-3 border-b border-line bg-surface p-5">
-    {[70,45].map(width=><div key={width} style={{width:width+'%'}} className="h-3 animate-pulse rounded-md bg-line"/>)}
-  </div>:null;
+    const sync = () => document.hidden ? controls.pause() : controls.play();
+    if (document.hidden) controls.pause();
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      controls.stop();
+    };
+  }, [visible, reduced, value, suffix]);
+  return (
+    <span className="tabular-nums" ref={ref}>
+      {formatNumber(value) + suffix}
+    </span>
+  );
+}
+
+export { CountUp as Count };
+
+export function PlatformChip({ icon, selected, onClick }: {
+  icon: { slug: string; title: string; hex: string; path: string };
+  selected: boolean;
+  onClick: () => void;
+}) {
+  const reduced = useReducedMotion();
+  return (
+    <PressButton
+      aria-pressed={selected}
+      onClick={onClick}
+      whileHover={reduced ? undefined : 'hover'}
+      className="relative flex min-h-20 w-full flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface text-[13px] font-medium hover:border-accent aria-pressed:border-accent"
+    >
+      {selected && (
+        <motion.span aria-hidden layoutId={reduced ? undefined : 'platform-selection'}
+          className="absolute inset-0 rounded-xl bg-accent-soft"
+          transition={{duration: reduced ? 0 : 0.25, ease: 'easeOut'}}/>
+      )}
+      <motion.span className="relative" variants={{hover: { y: -2, rotate: 6 }}}
+        transition={{duration: 0.15, ease:'easeOut'}}>
+        <motion.svg aria-hidden width="26" height="26" viewBox="0 0 24 24"
+          fill={icon.slug === 'tiktok' ? 'currentColor' : '#' + icon.hex}
+          animate={{scale: selected && !reduced ? [1, 1.15, 1] : 1}}
+          transition={{duration: reduced ? 0 : 0.25, ease:'easeOut'}}>
+          <path d={icon.path}/>
+        </motion.svg>
+      </motion.span>
+      <span className="relative">{icon.title}</span>
+    </PressButton>
+  );
+}
+
+export function ServiceRow({children}: {children: ReactNode}) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.tr className="rate-row border-t border-line"
+      whileHover={reduced ? undefined : {y: -2}}
+      transition={{duration: 0.15, ease:'easeOut'}}>
+      {children}
+    </motion.tr>
+  );
+}
+
+export function NavigationMotion() {
+  const reduced = useReducedMotion();
+  useEffect(
+    () =>
+      router.on('navigate', () => {
+        if (!reduced)
+          document.querySelector('main')?.animate([{ opacity: 0.45 }, { opacity: 1 }], { duration: 250 });
+      }),
+    [reduced],
+  );
+  return <RequestState />;
 }

@@ -59,28 +59,28 @@ export default function WelcomePopupModal({ announcement, locale }: WelcomePopup
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-popup-title"
     >
-      <div className="w-full max-w-lg rounded-md border border-white/10 bg-[#111113] p-6 text-white">
-        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
-          <h2 id="welcome-popup-title" className="text-lg font-semibold tracking-tight text-white">
+      <div className="w-full max-w-lg rounded-md border border-line bg-surface p-6 text-ink">
+        <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
+          <h2 id="welcome-popup-title" className="text-lg font-semibold tracking-tight text-ink">
             {title}
           </h2>
           <button
             type="button"
             onClick={handleClose}
             aria-label={t.popup.close}
-            className="rounded-xl border border-white/10 p-1 text-slate-400 hover:border-white/10 hover:text-white"
+            className="rounded-xl border border-line p-1 text-muted hover:border-accent hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {announcement.image_url && (
-          <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-[#111113]">
+          <div className="mt-4 overflow-hidden rounded-xl border border-line bg-surface">
             <img
               src={announcement.image_url}
               loading="lazy"
@@ -90,15 +90,13 @@ export default function WelcomePopupModal({ announcement, locale }: WelcomePopup
           </div>
         )}
 
-        <div className="mt-4 whitespace-pre-line text-sm leading-relaxed text-[#C8CDD6]">
-          {content}
-        </div>
+        <div className="mt-4 whitespace-pre-line text-sm leading-relaxed text-ink">{content}</div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           <button
             type="button"
             onClick={handleHideToday}
-            className="text-xs font-medium text-slate-400 hover:text-[#C8CDD6] underline-offset-4 hover:underline"
+            className="text-[13px] font-medium text-muted hover:text-ink underline-offset-4 hover:underline"
           >
             {t.popup.hideToday}
           </button>
@@ -107,7 +105,7 @@ export default function WelcomePopupModal({ announcement, locale }: WelcomePopup
             <button
               type="button"
               onClick={handleClose}
-              className="rounded-xl border border-white/10 bg-[#111113] px-3.5 py-1.5 text-sm font-medium text-[#C8CDD6] hover:border-white/10 hover:bg-blue-500/10"
+              className="rounded-xl border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink hover:border-accent hover:bg-accent-soft"
             >
               {t.popup.close}
             </button>
@@ -115,7 +113,7 @@ export default function WelcomePopupModal({ announcement, locale }: WelcomePopup
               <a
                 href={announcement.button_url}
                 onClick={handleClose}
-                className="rounded-xl bg-blue-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-blue-700"
+                className="rounded-xl bg-accent px-4 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
               >
                 {announcement.button_text}
               </a>
@@ -126,4 +124,3 @@ export default function WelcomePopupModal({ announcement, locale }: WelcomePopup
     </div>
   );
 }
-

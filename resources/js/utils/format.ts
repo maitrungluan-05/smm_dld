@@ -34,49 +34,49 @@ export function getStatusStyle(
     case 'completed':
       return {
         label: locale === 'en' ? 'Completed' : 'Hoàn thành',
-        className: 'border-emerald-500/30 bg-emerald-400/10 text-emerald-400',
+        className: 'status-badge text-success',
       };
     case 'in progress':
     case 'processing':
       return {
         label: locale === 'en' ? 'In progress' : 'Đang xử lý',
-        className: 'border-blue-500/30 bg-blue-500/10 text-blue-400',
+        className: 'status-badge text-accent-text',
       };
     case 'pending':
       return {
         label: locale === 'en' ? 'Pending' : 'Chờ xử lý',
-        className: 'border-white/10 bg-blue-500/10 text-[#C8CDD6]',
+        className: 'status-badge text-warning',
       };
     case 'partial':
       return {
         label: locale === 'en' ? 'Partial' : 'Hoàn một phần',
-        className: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+        className: 'status-badge text-warning',
       };
     case 'canceled':
     case 'cancelled':
       return {
         label: locale === 'en' ? 'Canceled' : 'Đã hủy',
-        className: 'border-white/10 bg-[#111113] text-slate-400',
+        className: 'status-badge text-muted',
       };
     case 'failed':
       return {
         label: locale === 'en' ? 'Failed' : 'Lỗi gửi đơn',
-        className: 'border-rose-500/30 bg-rose-400/10 text-rose-400',
+        className: 'status-badge text-danger',
       };
     case 'approved':
       return {
         label: locale === 'en' ? 'Approved' : 'Đã duyệt',
-        className: 'border-emerald-500/30 bg-emerald-400/10 text-emerald-400',
+        className: 'status-badge text-success',
       };
     case 'rejected':
       return {
         label: locale === 'en' ? 'Rejected' : 'Từ chối',
-        className: 'border-rose-500/30 bg-rose-400/10 text-rose-400',
+        className: 'status-badge text-danger',
       };
     default:
       return {
         label: status,
-        className: 'border-white/10 bg-[#09090B] text-[#C8CDD6]',
+        className: 'status-badge text-warning',
       };
   }
 }
